@@ -48,6 +48,7 @@ final class CapturePanel: NSPanel, NSTextViewDelegate, NSPopoverDelegate {
     chips.spacing = 6
 
     field.isRichText = false
+    field.allowsUndo = true
     field.drawsBackground = false
     field.font = captureFont
     field.textContainerInset = .zero
@@ -252,7 +253,7 @@ final class CapturePanel: NSPanel, NSTextViewDelegate, NSPopoverDelegate {
   }
 }
 
-/// Handles Cmd+V itself: the app has no main menu, so no Edit menu routes `paste:`.
+/// Handles Cmd+V itself, to paste files as paths and to work while Caps Lock is on.
 private final class CaptureTextView: NSTextView {
   override func performKeyEquivalent(with event: NSEvent) -> Bool {
     guard isPasteModifier(event.modifierFlags),

@@ -21,8 +21,8 @@ final class SettingsWindow: NSWindowController, NSWindowDelegate {
   private var keyCode = Config.default.keyCode
   private var modifiers = Config.default.modifiers
   private var recorder: Any?
-  /// Choices that were checked, kept when the vault changes and the list is rebuilt.
-  private var checked: Set<String>?
+  /// The `choices` setting of the selected vault. A new vault starts without one.
+  private var savedChoices: [String]?
 
   private static let openVaultTitle = "Vault open in Obsidian"
 
@@ -75,7 +75,7 @@ final class SettingsWindow: NSWindowController, NSWindowDelegate {
   func present(config: Config) {
     keyCode = config.keyCode
     modifiers = config.modifiers
-    checked = config.choices.map(Set.init)
+    savedChoices = config.choices
     variableField.stringValue = config.variable
     reminderListField.stringValue = config.reminderList
     loginBox.state = SMAppService.mainApp.status == .enabled ? .on : .off
@@ -102,7 +102,7 @@ final class SettingsWindow: NSWindowController, NSWindowDelegate {
   }
 
   @objc private func vaultChanged() {
-    checked = nil
+    savedChoices = nil
     reloadChoices()
   }
 
@@ -116,7 +116,7 @@ final class SettingsWindow: NSWindowController, NSWindowDelegate {
     }
     for name in names {
       let box = NSButton(checkboxWithTitle: name, target: nil, action: nil)
-      box.state = checked.map { $0.contains(name) } ?? true ? .on : .off
+      box.state = savedChoices.map { $0.contains(name) } ?? true ? .on : .off
       choicesStack.addArrangedSubview(box)
     }
   }
@@ -129,14 +129,13 @@ final class SettingsWindow: NSWindowController, NSWindowDelegate {
     let variable = variableField.stringValue.trimmingCharacters(in: .whitespaces)
     let list = reminderListField.stringValue.trimmingCharacters(in: .whitespaces)
     guard !variable.isEmpty, !list.isEmpty else { return NSSound.beep() }
-    let boxes = choiceBoxes
-    let picked = boxes.filter { $0.state == .on }.map(\.title)
     var config = Config.default
     config.vault = selectedVault
     config.variable = variable
     config.reminderList = list
-    // Every box checked means "all", so choices added to the vault later appear on their own.
-    config.choices = picked.count == boxes.count ? nil : picked
+    config.choices = Choices.setting(
+      saved: savedChoices, available: choiceBoxes.map(\.title),
+      checked: choiceBoxes.filter { $0.state == .on }.map(\.title))
     config.keyCode = keyCode
     config.modifiers = modifiers
     do {

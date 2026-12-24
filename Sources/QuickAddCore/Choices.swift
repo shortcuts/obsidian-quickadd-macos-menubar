@@ -27,6 +27,20 @@ public enum Choices {
     return wanted.filter(available.contains)
   }
 
+  /// The `choices` setting after the user checks names in Settings. It keeps the saved order,
+  /// and it keeps the whole setting when the vault's choices could not be read.
+  public static func setting(
+    saved: [String]?, available: [String], checked: [String]
+  ) -> [String]? {
+    guard !available.isEmpty else { return saved }
+    let saved = saved ?? []
+    let ordered = saved.filter(checked.contains) + checked.filter { !saved.contains($0) }
+    // Every box checked means "all", so choices added to the vault later appear on their own.
+    // A saved list that already names them all is an order the user chose.
+    if checked.count == available.count, !available.allSatisfy(saved.contains) { return nil }
+    return ordered
+  }
+
   public struct Problem: Equatable {
     public let name: String
     public let message: String

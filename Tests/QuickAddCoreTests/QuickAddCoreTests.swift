@@ -244,6 +244,26 @@ import Testing
   }
 }
 
+@Suite struct SavedChoicesTests {
+  @Test(arguments: [
+    // saved, available, checked, expected
+    (["Daily", "TODO"], ["TODO", "Daily"], ["TODO", "Daily"], ["Daily", "TODO"]),
+    (["Daily"], [], [], ["Daily"]),
+    (["C", "A"], ["A", "B", "C"], ["A", "B"], ["A", "B"]),
+    (["B"], ["A", "B"], ["A", "B"], nil),
+    (nil, ["A", "B"], ["A", "B"], nil),
+    (nil, ["A", "B"], ["B"], ["B"]),
+    (nil, ["A"], [], []),
+  ] as [([String]?, [String], [String], [String]?)])
+  func keepsTheSavedOrder(
+    _ row: (saved: [String]?, available: [String], checked: [String], expected: [String]?)
+  ) {
+    #expect(
+      Choices.setting(saved: row.saved, available: row.available, checked: row.checked)
+        == row.expected)
+  }
+}
+
 @Suite struct TOMLTests {
   @Test func parsesStringsIntegersAndArrays() throws {
     let table = try TOML.parse(

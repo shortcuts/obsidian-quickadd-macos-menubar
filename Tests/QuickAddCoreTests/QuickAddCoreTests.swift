@@ -232,6 +232,10 @@ import Testing
     #expect(table == ["a": .string("x")])
   }
 
+  @Test func readsWindowsLineEndings() throws {
+    #expect(try TOML.parse("a = \"x\"\r\nb = 41\r\n") == ["a": .string("x"), "b": .int(41)])
+  }
+
   @Test func keepsHashInsideStrings() throws {
     #expect(try TOML.parse(#"a = "x # y""#) == ["a": .string("x # y")])
   }

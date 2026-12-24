@@ -12,7 +12,8 @@ enum TOML {
 
   static func parse(_ text: String) throws -> [String: Value] {
     var table: [String: Value] = [:]
-    let lines = text.split(separator: "\n", omittingEmptySubsequences: false)
+    // Swift reads "\r\n" as one character, so a split on "\n" misses Windows line endings.
+    let lines = text.split(omittingEmptySubsequences: false, whereSeparator: \.isNewline)
     for (index, line) in lines.enumerated() {
       func fail(_ reason: String) -> QuickAddError {
         .invalidConfig("line \(index + 1): \(reason)")

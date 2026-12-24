@@ -42,6 +42,11 @@ affects the bundle.
 * `Resources/Info.plist` — bundle metadata. `version.txt` holds the version, and the release
   workflow bumps it. Never edit the version by hand.
 
+## Website
+
+`site/` is the page at https://quickadd.shrtcts.fr. `.github/workflows/pages.yml` deploys it on a push to `main`.
+Its prompt copies `CapturePanel.swift`. Update the page when the keys, the hotkey or the install command change.
+
 ## Architectural Principles
 
 ### Non-intrusive

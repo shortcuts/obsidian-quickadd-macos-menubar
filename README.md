@@ -43,12 +43,12 @@ A pencil icon appears in the menu bar. Check **Launch at login** in **Settings�
 <!-- SECTION: GETTING_STARTED -->
 ## ☄ Getting started
 
-The app passes your text to QuickAdd as the variable `text`. Each choice must read it with `{{VALUE:text}}` and must not ask for anything else. A choice that opens its own prompt would show that prompt inside Obsidian. The app warns you about such a choice: in the menu, and under the choice names when the prompt opens. It flags a bare `{{VALUE}}`, `{{NAME}}` or `{{MVALUE}}`, and any `{{VALUE:<other name>}}`. It does not read template files that a choice links to.
+The app passes your text to QuickAdd as the variable `text`. Each choice must read it with `{{VALUE}}` or `{{VALUE:text}}`, and must not ask for anything else. A choice that opens its own prompt would show that prompt inside Obsidian. The app warns you about such a choice: in the menu, and under the choice names when the prompt opens. It flags `{{MVALUE}}`, `{{VDATE}}`, `{{FIELD}}`, and any `{{VALUE:<other name>}}`. It does not read template files that a choice links to.
 
 Example: a Capture choice named `TODO` that appends to `00 Inbox/TODO.md`, with this capture format:
 
 ```
-- [ ] {{DATE:YYYY-MM-DD}} {{VALUE:text}}
+- [ ] {{DATE:YYYY-MM-DD}} {{VALUE}}
 ```
 
 Then:
@@ -136,7 +136,7 @@ The app reads two files, and it never writes to your vault:
 
 Nothing leaves your Mac except that URI, which goes to Obsidian on the same machine. The app makes no network request and stores nothing but the last choice you used (in `UserDefaults`).
 
-On Enter, it opens `obsidian://quickadd?vault=…&choice=…&value-text=…` without activating Obsidian. QuickAdd does the capture. If Obsidian is closed, macOS starts it first.
+On Enter, it opens `obsidian://quickadd?vault=…&choice=…&value-text=…&value-value=…` without activating Obsidian. QuickAdd does the capture. If Obsidian is closed, macOS starts it first.
 
 A pasted file is not uploaded: only its path travels in the URI. A screenshot that is only in the clipboard, with no file, does not paste.
 

@@ -32,8 +32,8 @@ public enum Choices {
     public let message: String
   }
 
-  /// Flags choices whose placeholders QuickAdd cannot fill from the URI: a bare `{{VALUE}}`,
-  /// `{{NAME}}` or `{{MVALUE}}`, a `{{VALUE:<other>}}`, a `{{VDATE}}` or a `{{FIELD}}`. QuickAdd prompts for those inside
+  /// Flags choices whose placeholders QuickAdd cannot fill from the URI: `{{MVALUE}}`,
+  /// `{{VDATE}}`, `{{FIELD}}` or a `{{VALUE:<other>}}`. QuickAdd prompts for those inside
   /// Obsidian, which defeats the app. Text in files that a choice links to is not scanned.
   public static func problems(in data: Data, variable: String) throws -> [Problem] {
     let root = try JSONSerialization.jsonObject(with: data) as? [String: Any]
@@ -86,8 +86,8 @@ public enum Choices {
       }
       switch (kind, argument) {
       case ("VALUE", let name?) where name == variable: return nil
-      case ("VALUE", _), ("VDATE", _), ("FIELD", _), (_, nil): return (text as NSString).substring(with: match.range)
-      default: return nil
+      case ("VALUE", nil), ("NAME", _), ("MVALUE", _?): return nil
+      default: return (text as NSString).substring(with: match.range)
       }
     }
   }

@@ -1,7 +1,8 @@
 import Foundation
 
-/// Builds `obsidian://quickadd?...`. `value-<variable>` fills `{{VALUE:<variable>}}`, so the
-/// choice runs without a prompt.
+/// Builds `obsidian://quickadd?...`. `value-<variable>` fills `{{VALUE:<variable>}}` and
+/// `value-value` fills a plain `{{VALUE}}`, so the choice runs without a prompt. QuickAdd's URI
+/// page says the second one cannot work, but its formatter reads it (checked with 2.33.1).
 public func quickAddURL(vault: String, choice: String, variable: String, value: String) -> URL {
   // URLComponents leaves `&` and `+` raw in query values, which would split the text.
   var allowed = CharacterSet.alphanumerics
@@ -13,7 +14,9 @@ public func quickAddURL(vault: String, choice: String, variable: String, value: 
   var components = URLComponents()
   components.scheme = "obsidian"
   components.host = "quickadd"
-  components.percentEncodedQuery =
+  var query =
     "vault=\(encode(vault))&choice=\(encode(choice))&value-\(encode(variable))=\(encode(value))"
+  if variable != "value" { query += "&value-value=\(encode(value))" }
+  components.percentEncodedQuery = query
   return components.url!
 }

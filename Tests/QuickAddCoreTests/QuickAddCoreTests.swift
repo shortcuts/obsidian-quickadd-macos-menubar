@@ -11,18 +11,23 @@ import Testing
       vault: "my notes", choice: "Add Todo", variable: "text", value: "a&b+c=d 100%")
     #expect(
       url.absoluteString
-        == "obsidian://quickadd?vault=my%20notes&choice=Add%20Todo&value-text=a%26b%2Bc%3Dd%20100%25"
+        == "obsidian://quickadd?vault=my%20notes&choice=Add%20Todo&value-text=a%26b%2Bc%3Dd%20100%25&value-value=a%26b%2Bc%3Dd%20100%25"
     )
   }
 
   @Test func encodesNonAscii() {
     let url = quickAddURL(vault: "v", choice: "c", variable: "text", value: "café ☕")
-    #expect(url.absoluteString.hasSuffix("value-text=caf%C3%A9%20%E2%98%95"))
+    #expect(url.absoluteString.contains("value-text=caf%C3%A9%20%E2%98%95&"))
   }
 
   @Test func keepsNewlinesOutOfTheQuery() {
     let url = quickAddURL(vault: "v", choice: "c", variable: "text", value: "a\nb")
-    #expect(url.absoluteString.hasSuffix("value-text=a%0Ab"))
+    #expect(url.absoluteString.contains("value-text=a%0Ab&"))
+  }
+
+  @Test func sendsAVariableNamedValueOnce() {
+    let url = quickAddURL(vault: "v", choice: "c", variable: "value", value: "a")
+    #expect(url.absoluteString == "obsidian://quickadd?vault=v&choice=c&value-value=a")
   }
 }
 
@@ -119,23 +124,26 @@ import Testing
         .map { ($0.name, $0.message) })
   }
 
-  @Test func flagsBareValue() throws {
+  @Test func acceptsBareValueAndName() throws {
     let found = try problems(
-      #"{"choices":[{"name":"A","type":"Capture","format":{"format":"- {{VALUE}}"}}]}"#)
-    #expect(found["A"]?.contains("{{VALUE}}") == true)
-    #expect(found["A"]?.contains("{{VALUE:text}}") == true)
+      #"""
+      {"choices":[
+        {"name":"A","type":"Capture","format":{"format":"- {{VALUE}} {{value|trim}}"}},
+        {"name":"B","type":"Template","fileName":"{{NAME}}"}
+      ]}
+      """#)
+    #expect(found.isEmpty)
   }
 
-  @Test func flagsOtherNamesAndBareNameAndMacroValue() throws {
+  @Test func flagsOtherNamesAndMathValue() throws {
     let found = try problems(
       #"""
       {"choices":[
         {"name":"A","type":"Capture","format":"{{VALUE:title}}"},
-        {"name":"B","type":"Template","fileName":"{{NAME}}"},
-        {"name":"C","type":"Capture","format":"{{MVALUE}}"}
+        {"name":"B","type":"Capture","format":"{{MVALUE}}"}
       ]}
       """#)
-    #expect(Set(found.keys) == ["A", "B", "C"])
+    #expect(Set(found.keys) == ["A", "B"])
   }
 
   @Test func acceptsTheConfiguredVariable() throws {
@@ -152,7 +160,7 @@ import Testing
 
   @Test func usesTheConfiguredVariableInTheAdvice() throws {
     let found = try problems(
-      #"{"choices":[{"name":"A","type":"Capture","format":"{{VALUE}}"}]}"#, variable: "note")
+      #"{"choices":[{"name":"A","type":"Capture","format":"{{MVALUE}}"}]}"#, variable: "note")
     #expect(found["A"]?.contains("{{VALUE:note}}") == true)
   }
 
@@ -180,7 +188,7 @@ import Testing
     let found = try problems(
       #"""
       {"choices":[{"name":"Folder","type":"Multi","choices":[
-        {"name":"Inner","type":"Capture","format":"{{VALUE}}"},
+        {"name":"Inner","type":"Capture","format":"{{MVALUE}}"},
         {"name":"Fine","type":"Capture","format":"{{VALUE:text}}"}
       ]}]}
       """#)

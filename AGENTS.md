@@ -68,7 +68,7 @@ choice list each time the panel opens, so edits apply without a restart.
 ## Compatibility
 
 * The app must run on Apple Silicon and Intel Macs. Do not hardcode a Homebrew prefix or an architecture.
-* The URI format is QuickAdd's: `obsidian://quickadd?vault=…&choice=…&value-<variable>=…`.
+* The URI format is QuickAdd's: `obsidian://quickadd?vault=…&choice=…&value-<variable>=…&value-value=…`.
   Percent-encode every value by hand. `URLComponents` leaves `&` and `+` raw.
 
 ## Testing Expectations

@@ -13,9 +13,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
   private var warningItems: [NSMenuItem] = []
 
   func applicationDidFinishLaunching(_ notification: Notification) {
-    panel.onSubmit = { [weak self] choice, text, remind in
-      self?.submit(choice: choice, text: text, remind: remind)
+    panel.onSubmit = { [weak self] destination, text, remind in
+      self?.submit(destination, text: text, remind: remind)
     }
+    panel.folders = { [weak self] in self?.vault?.folders() ?? [] }
     settings.onSave = { [weak self] in self?.reloadConfig() }
     settings.onError = { [weak self] in self?.alert($0) }
     settings.onRecording = { [weak self] recording in
@@ -78,8 +79,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
       let names = try? Choices.names(in: data),
       let found = try? Choices.problems(in: data, variable: config.variable)
     else { return [] }
+    // Without a `choices` setting every choice shows, and so does the shared choice.
     let shown = Choices.select(from: names, wanted: config.choices)
-    return found.filter { shown.contains($0.name) }
+    let shared = try? Choices.shared(in: data, variable: config.variable)
+    return found.filter { shown.contains($0.name) || $0.name == shared }
   }
 
   @objc private func reloadConfig() {
@@ -111,28 +114,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     if panel.isVisible { return panel.orderOut(nil) }
     do {
       let vault = try Vault.resolve(name: config.vault)
-      let names = try Choices.names(in: vault.choicesData())
-      guard !names.isEmpty else { throw QuickAddError.noChoices(vault.name) }
-      let shown = Choices.select(from: names, wanted: config.choices)
-      guard !shown.isEmpty else {
-        throw QuickAddError.noMatchingChoices(vault: vault.name, available: names)
-      }
+      let destinations = try Destinations(
+        data: vault.choicesData(), vault: vault.name, config: config)
       self.vault = vault
       let problems = Dictionary(
         currentProblems().map { ($0.name, $0.message) }, uniquingKeysWith: { first, _ in first })
       panel.show(
-        choices: shown, problems: problems, last: UserDefaults.standard.string(forKey: "lastChoice")
-      )
+        destinations, problems: problems, last: UserDefaults.standard.string(forKey: "lastChoice"))
     } catch {
       alert(error)
     }
   }
 
-  private func submit(choice: String, text: String, remind: Date?) {
+  private func submit(_ destination: Destination, text: String, remind: Date?) {
     guard let vault else { return }
-    UserDefaults.standard.set(choice, forKey: "lastChoice")
+    UserDefaults.standard.set(destination.id, forKey: "lastChoice")
     let url = quickAddURL(
-      vault: vault.name, choice: choice, variable: config.variable, value: text)
+      vault: vault.name, choice: destination.choice, variable: config.variable, value: text,
+      target: destination.target(for: text))
     // Do not activate: Obsidian runs the choice in the background.
     let options = NSWorkspace.OpenConfiguration()
     options.activates = false

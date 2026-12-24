@@ -13,8 +13,10 @@ Press a global hotkey. A small prompt floats over whatever you are doing. Pick a
 
 - Opens with a global hotkey. The default is `Cmd+Shift+;`.
 - Lists the choices from your vault's QuickAdd configuration. You maintain no second list.
-- Works with the keyboard only: `Tab` picks the choice, `Enter` captures, `Esc` cancels.
-- Remembers the last choice you used.
+- Writes to any note or folder you choose, next to your QuickAdd choices.
+- Works with the keyboard only: `Tab` picks the destination, `Enter` captures, `Esc` closes.
+- Keeps text you did not send.
+- Remembers the last destination you used.
 - Runs Obsidian in the background. The prompt does not switch apps.
 - Creates an optional macOS reminder, so iCloud alerts your other devices.
 - Needs no Accessibility, Input Monitoring or Automation permission.
@@ -60,10 +62,23 @@ Then:
 
 QuickAdd shows its usual notification when the capture is done.
 
+<!-- SECTION: DESTINATIONS -->
+## 📁 Notes and folders
+
+The prompt can also write to a note or a folder that has no QuickAdd choice of its own. One shared choice does the writing:
+
+1. In QuickAdd, add a **Capture** choice. Any name works.
+2. Set **Capture to** to `{{VALUE:target}}`, and turn on **Create file if it doesn't exist**.
+3. Set the capture format, for example `- {{VALUE}}`.
+
+The prompt hides the shared choice and shows **Folder…** instead. Press `Cmd+O`, type the start of a folder name, and press `Enter`. The capture creates a note in that folder, named after the first line of your text. If the note exists, QuickAdd adds the text to it.
+
+To keep notes and folders in the prompt, choose **Settings…**, then **Add Note or Folder…**. To remove one, uncheck it and save. A note whose name contains a date, such as a daily note, needs its own QuickAdd choice.
+
 <!-- SECTION: REMINDERS -->
 ## 🔔 Reminders
 
-Check **Remind me** in the prompt and pick a date and time. After the capture, the app adds a reminder to the Reminders list `QuickAdd`. It creates the list when it is missing.
+Click **Remind me** in the prompt, or press `Cmd+R`, and pick a date and time. After the capture, the app adds a reminder to the Reminders list `QuickAdd`. It creates the list when it is missing.
 
 - The title is the first line of your text, cut to 60 characters.
 - The reminder links to your vault. Obsidian holds the full text.
@@ -74,13 +89,14 @@ Check **Remind me** in the prompt and pick a date and time. After the capture, t
 <!-- SECTION: CONFIGURATION -->
 ## ⚙ Configuration
 
-The app works with no configuration. To change the defaults, choose **Settings…** in the menu. The window sets the vault, the choices, the variable, the hotkey, and the Reminders list, and whether the app launches at login. To set the hotkey, click the shortcut button and press the keys you want. Saving applies the change at once.
+The app works with no configuration. To change the defaults, choose **Settings…** in the menu. The window sets the vault, the choices, the favorite notes and folders, the variable, the hotkey, and the Reminders list, and whether the app launches at login. To set the hotkey, click the shortcut button and press the keys you want. Saving applies the change at once.
 
 The window writes `~/.config/quickadd-menubar/config.toml`. It drops comments from the file. To edit the file by hand, create it at that path, then choose **Reload Config** after you save.
 
 ```toml
 vault = "My Vault"
 choices = ["TODO", "Daily"]
+favorites = ["00 Inbox/Ideas.md", "10 Projects/"]
 variable = "text"
 reminder_list = "QuickAdd"
 key_code = 41
@@ -93,6 +109,7 @@ Every key is optional:
 |---------|-----------|-------------|
 |`vault`| the open vault | The folder name of the vault to use. Set it when you keep several vaults. |
 |`choices`| every choice | The QuickAdd choices to show, in this order. Names that the vault lacks are skipped. |
+|`favorites`| none | Notes and folders to show after the choices, as paths in the vault. A folder ends with `/`. They need the [shared choice](#-notes-and-folders). |
 |`variable`| `"text"` | The `{{VALUE:<variable>}}` name that your choices read. |
 |`reminder_list`| `"QuickAdd"` | The Reminders list for the **Remind me** option. |
 |`key_code`| `41` (`;`) | The virtual key code of the hotkey. [Key code list](https://eastmanreference.com/complete-list-of-applescript-key-codes). |
@@ -107,14 +124,17 @@ If another app already owns your hotkey, the app tells you at launch. Choose ano
 
 |      Key       |           Action           |
 |----------------|----------------------------|
-|`Tab`, `↓`| Selects the next choice. |
-|`Shift+Tab`, `↑`| Selects the previous choice. |
-|`Enter`| Runs the choice with your text. |
+|`Tab`, `↓`| Selects the next destination. |
+|`Shift+Tab`, `↑`| Selects the previous destination. |
+|`Cmd+1` to `Cmd+9`| Selects a destination by position. |
+|`Cmd+O`| Opens the folder list. Type to find a folder, then press `Enter`. |
+|`Cmd+R`| Turns **Remind me** on and moves to the date, or turns it off. |
+|`Enter`| Sends your text. |
 |`Shift+Enter`| Starts a new line. The field grows to a fifth of the screen height, then scrolls. |
 |`Esc`, or the hotkey| Closes the prompt. |
 |`Cmd+V`| Pastes text as plain text, or the path of each file copied in Finder. |
 
-Clicking outside the prompt also closes it. Text you did not send is still there the next time you open the prompt. **Remind me** needs the mouse.
+Clicking outside the prompt also closes it. Text you did not send is still there the next time you open the prompt.
 
 <!-- SECTION: MENU -->
 ## 🧰 Menu bar
@@ -134,7 +154,9 @@ The app reads two files, and it never writes to your vault:
 - `~/Library/Application Support/obsidian/obsidian.json` lists your vaults and tells which one is open.
 - `<vault>/.obsidian/plugins/quickadd/data.json` lists your QuickAdd choices.
 
-Nothing leaves your Mac except that URI, which goes to Obsidian on the same machine. The app makes no network request and stores nothing but the last choice you used (in `UserDefaults`).
+When you open the folder list, it also reads the folder names in your vault.
+
+Nothing leaves your Mac except that URI, which goes to Obsidian on the same machine. The app makes no network request and stores nothing but the last destination you used (in `UserDefaults`).
 
 On Enter, it opens `obsidian://quickadd?vault=…&choice=…&value-text=…&value-value=…` without activating Obsidian. QuickAdd does the capture. If Obsidian is closed, macOS starts it first.
 

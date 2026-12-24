@@ -98,6 +98,13 @@ import Testing
   }
 }
 
+@Suite struct ContrastTests {
+  @Test func keepsWhiteOnDarkColorsOnly() {
+    #expect(readableTextColor(on: NSColor(srgbRed: 0, green: 0.39, blue: 0.88, alpha: 1)) == .white)
+    #expect(readableTextColor(on: NSColor(srgbRed: 1, green: 0.8, blue: 0, alpha: 1)) == .black)
+  }
+}
+
 @Suite struct ChoicesTests {
   @Test func listsTopLevelChoices() throws {
     let data = Data(
@@ -312,7 +319,7 @@ import Testing
     #expect(Destination(choice: "c").target(for: "x") == nil)
   }
 
-  @Test func listsFoldersWithoutHiddenOnes() throws {
+  @Test func findsFoldersAndPathsInTheVault() throws {
     let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
     defer { try? FileManager.default.removeItem(at: root) }
     for name in [".obsidian/plugins", "10 Work", "2 Café/Sub"] {
@@ -320,7 +327,12 @@ import Testing
         at: root.appendingPathComponent(name), withIntermediateDirectories: true)
     }
     try Data().write(to: root.appendingPathComponent("note.md"))
-    #expect(Vault(path: root).folders() == ["2 Café/", "2 Café/Sub/", "10 Work/"])
+    let vault = Vault(path: root)
+    #expect(vault.folders() == ["2 Café/", "2 Café/Sub/", "10 Work/"])
+    #expect(vault.relativePath(of: root.appendingPathComponent("2 Café/Sub")) == "2 Café/Sub/")
+    #expect(vault.relativePath(of: root.appendingPathComponent("note.md")) == "note.md")
+    #expect(vault.relativePath(of: root) == nil)
+    #expect(vault.relativePath(of: URL(fileURLWithPath: "/tmp/other.md")) == nil)
   }
 }
 

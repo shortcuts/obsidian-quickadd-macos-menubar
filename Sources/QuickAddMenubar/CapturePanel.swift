@@ -1,11 +1,15 @@
 import AppKit
+import Carbon.HIToolbox
 import QuickAddCore
 
-/// The floating prompt: one row of destinations over one text field. It never activates the
+/// The floating prompt: destinations over one text field. It never activates the
 /// app, so the window you were typing in keeps focus once the panel closes.
 final class CapturePanel: NSPanel, NSTextViewDelegate, NSPopoverDelegate {
   /// `remind` is the due date when the reminder box is checked.
-  var onSubmit: ((_ choice: String, _ text: String, _ remind: Date?) -> Void)?
+  var onSubmit: ((_ destination: Destination, _ text: String, _ remind: Date?) -> Void)?
+
+  /// Lists the folders of the vault. The panel asks only when the user opens the folder menu.
+  var folders: (() -> [String])?
 
   private let field = CaptureTextView()
   private let scroll = NSScrollView()
@@ -13,7 +17,7 @@ final class CapturePanel: NSPanel, NSTextViewDelegate, NSPopoverDelegate {
   private lazy var fieldHeight = scroll.heightAnchor.constraint(equalToConstant: 0)
   private var screenHeight: CGFloat = 0
   private let chips = NSStackView()
-  private let remindBox = NSButton(checkboxWithTitle: "Remind me", target: nil, action: nil)
+  private let remindBox = NSButton()
   private let picker = NSDatePicker()
   private let calendar = NSDatePicker()
   private let calendarButton = NSButton()
@@ -21,8 +25,14 @@ final class CapturePanel: NSPanel, NSTextViewDelegate, NSPopoverDelegate {
   private let reminder = NSStackView()
   private let warning = NSTextField(wrappingLabelWithString: "")
   private var problems: [String: String] = [:]
-  private var choices: [String] = []
+  private var favorites: [Destination] = []
+  /// The choice that writes to a folder. Without it the folder chip stays out.
+  private var sharedChoice: String?
+  /// The picked folder, as a path that ends with `/`.
+  private var folder: String?
+  /// An index in `favorites`, or one past the end for the folder chip.
   private var selected = 0
+  private var isFolderMenuOpen = false
   /// The panel width without its side insets.
   private let contentWidth: CGFloat = 484
   private let chipSpacing: CGFloat = 6
@@ -75,7 +85,28 @@ final class CapturePanel: NSPanel, NSTextViewDelegate, NSPopoverDelegate {
     warning.textColor = .systemOrange
     warning.preferredMaxLayoutWidth = contentWidth
 
-    remindBox.font = .systemFont(ofSize: 12)
+    remindBox.setButtonType(.toggle)
+    remindBox.isBordered = false
+    remindBox.imagePosition = .imageLeading
+    remindBox.contentTintColor = .secondaryLabelColor
+    remindBox.image = NSImage(systemSymbolName: "bell", accessibilityDescription: nil)
+    remindBox.alternateImage = NSImage(
+      systemSymbolName: "bell.fill", accessibilityDescription: nil)
+    let remindTitle = NSMutableAttributedString(
+      string: " Remind me",
+      attributes: [
+        .font: NSFont.systemFont(ofSize: 12), .foregroundColor: NSColor.secondaryLabelColor,
+      ])
+    remindTitle.append(
+      NSAttributedString(
+        string: "  ⌘R",
+        attributes: [
+          .font: NSFont.systemFont(ofSize: 11), .foregroundColor: NSColor.tertiaryLabelColor,
+        ]))
+    remindBox.attributedTitle = remindTitle
+    remindBox.attributedAlternateTitle = remindTitle
+    remindBox.setAccessibilityRole(.checkBox)
+    remindBox.setAccessibilityLabel("Remind me")
     remindBox.target = self
     remindBox.action = #selector(remindToggled)
     picker.datePickerStyle = .textField
@@ -122,8 +153,8 @@ final class CapturePanel: NSPanel, NSTextViewDelegate, NSPopoverDelegate {
 
   override func resignKey() {
     super.resignKey()
-    // The calendar popover takes key status; it is part of the prompt.
-    if popover.isShown { return }
+    // The calendar popover and the folder menu are part of the prompt.
+    if popover.isShown || isFolderMenuOpen { return }
     orderOut(nil)
   }
 
@@ -132,13 +163,19 @@ final class CapturePanel: NSPanel, NSTextViewDelegate, NSPopoverDelegate {
     orderOut(nil)
   }
 
-  func show(choices: [String], problems: [String: String], last: String?) {
-    // An unsent draft keeps its text, its choice and its reminder.
+  func show(_ destinations: Destinations, problems: [String: String], last: String?) {
+    // An unsent draft keeps its text, its destination and its reminder.
     let isDraft = !field.string.isEmpty
-    let wanted = isDraft && self.choices.indices.contains(selected) ? self.choices[selected] : last
-    self.choices = choices
+    let wanted = isDraft ? current?.id ?? last : last
+    favorites = destinations.favorites
+    sharedChoice = destinations.sharedChoice
     self.problems = problems
-    selected = wanted.flatMap { choices.firstIndex(of: $0) } ?? 0
+    folder = nil
+    selected = favorites.firstIndex { $0.id == wanted } ?? 0
+    if let wanted, wanted.hasSuffix("/"), sharedChoice != nil, current?.id != wanted {
+      folder = wanted
+      selected = favorites.count
+    }
     popover.close()
     if !isDraft {
       remindBox.state = .off
@@ -159,6 +196,7 @@ final class CapturePanel: NSPanel, NSTextViewDelegate, NSPopoverDelegate {
     let mouse = NSEvent.mouseLocation
     let screen = NSScreen.screens.first { NSMouseInRect(mouse, $0.frame, false) } ?? .main
     screenHeight = screen?.visibleFrame.height ?? 0
+    refreshChips()
     fitField()
     if let area = screen?.visibleFrame {
       setFrameOrigin(
@@ -173,24 +211,29 @@ final class CapturePanel: NSPanel, NSTextViewDelegate, NSPopoverDelegate {
     if field.string.isEmpty { field.string = text }
   }
 
+  private var current: Destination? {
+    if favorites.indices.contains(selected) { return favorites[selected] }
+    guard let sharedChoice, let folder else { return nil }
+    return Destination(choice: sharedChoice, path: folder)
+  }
+
+  private var chipCount: Int { favorites.count + (sharedChoice == nil ? 0 : 1) }
+
   private func refreshChips() {
-    for chip in chips.arrangedSubviews { chip.removeFromSuperview() }
+    for row in chips.arrangedSubviews { row.removeFromSuperview() }
+    var titles = favorites.map(\.title)
+    if let sharedChoice {
+      let picked = folder.map { Destination(choice: sharedChoice, path: $0).title }
+      titles.append("\(picked ?? "Folder…") ▾")
+    }
     var row: NSStackView?
     var used: CGFloat = 0
-    for (index, name) in choices.enumerated() {
-      let chip = NSTextField(labelWithString: " \(name) ")
-      chip.font = .systemFont(ofSize: 12, weight: .medium)
-      chip.wantsLayer = true
-      chip.layer?.cornerRadius = 5
-      if index == selected {
-        chip.textColor = .white
-        chip.layer?.backgroundColor = NSColor.controlAccentColor.cgColor
-      } else {
-        chip.textColor = .secondaryLabelColor
-        chip.layer?.backgroundColor = NSColor.quaternaryLabelColor.cgColor
-      }
-      let width = min(chip.fittingSize.width, contentWidth)
-      chip.lineBreakMode = .byTruncatingTail
+    for (index, title) in titles.enumerated() {
+      let chip = Chip(
+        title: title, selected: index == selected, target: self, action: #selector(chipPressed))
+      chip.tag = index
+      chip.applyColors(in: effectiveAppearance)
+      let width = min(chip.intrinsicContentSize.width, contentWidth)
       chip.widthAnchor.constraint(lessThanOrEqualToConstant: contentWidth).isActive = true
       if row == nil || used + chipSpacing + width > contentWidth {
         row = NSStackView()
@@ -201,9 +244,13 @@ final class CapturePanel: NSPanel, NSTextViewDelegate, NSPopoverDelegate {
       row?.addArrangedSubview(chip)
       used += chipSpacing + width
     }
-    let message = problems[choices[selected]]
+    let message = current.flatMap { problems[$0.choice] }
     warning.stringValue = message.map { "⚠ \($0)" } ?? ""
     warning.isHidden = message == nil
+    fitPanel()
+  }
+
+  private func fitPanel() {
     // Grow downward: keep the top edge where it is.
     let height = (contentView?.subviews.first as? NSStackView)?.fittingSize.height ?? frame.height
     var next = frame
@@ -222,14 +269,14 @@ final class CapturePanel: NSPanel, NSTextViewDelegate, NSPopoverDelegate {
     layout.ensureLayout(for: container)
     fieldHeight.constant = captureFieldHeight(
       content: layout.usedRect(for: container).height, screen: screenHeight)
-    refreshChips()
+    fitPanel()
     field.scrollRangeToVisible(field.selectedRange())
   }
 
   @objc private func remindToggled() {
     picker.isHidden = remindBox.state == .off
     calendarButton.isHidden = picker.isHidden
-    refreshChips()
+    fitPanel()
   }
 
   @objc private func pickerChanged() {
@@ -250,19 +297,96 @@ final class CapturePanel: NSPanel, NSTextViewDelegate, NSPopoverDelegate {
     }
   }
 
-  private func cycle(_ step: Int) {
-    selected = (selected + step + choices.count) % choices.count
+  private func select(_ index: Int) {
+    selected = index
     refreshChips()
+  }
+
+  private func cycle(_ step: Int) {
+    select((selected + step + chipCount) % chipCount)
+  }
+
+  @objc private func chipPressed(_ sender: Chip) {
+    if sender.tag == favorites.count { pickFolder() } else { select(sender.tag) }
+  }
+
+  private func pickFolder() {
+    guard sharedChoice != nil else { return NSSound.beep() }
+    let menu = NSMenu()
+    for path in folders?() ?? [] {
+      let parts = path.split(separator: "/")
+      // The name alone, so that typing it in the open menu finds a nested folder too.
+      let item = NSMenuItem(
+        title: String(parts.last ?? ""), action: #selector(folderPicked), keyEquivalent: "")
+      item.indentationLevel = parts.count - 1
+      item.representedObject = path
+      item.target = self
+      item.state = path == folder ? .on : .off
+      menu.addItem(item)
+    }
+    guard !menu.items.isEmpty else { return NSSound.beep() }
+    select(favorites.count)
+    contentView?.layoutSubtreeIfNeeded()
+    guard let chip = chips.arrangedSubviews.last?.subviews.last else { return }
+    isFolderMenuOpen = true
+    menu.popUp(positioning: nil, at: NSPoint(x: 0, y: chip.bounds.height + 4), in: chip)
+    isFolderMenuOpen = false
+    if !isKeyWindow { return orderOut(nil) }
+    makeFirstResponder(field)
+  }
+
+  @objc private func folderPicked(_ sender: NSMenuItem) {
+    folder = sender.representedObject as? String
+    refreshChips()
+  }
+
+  private func toggleReminder() {
+    remindBox.state = remindBox.state == .on ? .off : .on
+    remindToggled()
+    makeFirstResponder(remindBox.state == .on ? picker : field)
+  }
+
+  /// Digit keys by position, so that they work on layouts where digits need Shift.
+  private static let digitKeys = [
+    kVK_ANSI_1, kVK_ANSI_2, kVK_ANSI_3, kVK_ANSI_4, kVK_ANSI_5, kVK_ANSI_6, kVK_ANSI_7,
+    kVK_ANSI_8, kVK_ANSI_9,
+  ]
+
+  override func performKeyEquivalent(with event: NSEvent) -> Bool {
+    guard isCommandOnly(event.modifierFlags) else { return super.performKeyEquivalent(with: event) }
+    if let index = Self.digitKeys.firstIndex(of: Int(event.keyCode)) {
+      if favorites.indices.contains(index) { select(index) } else { NSSound.beep() }
+      return true
+    }
+    switch event.charactersIgnoringModifiers?.lowercased() {
+    case "o": pickFolder()
+    case "r": toggleReminder()
+    default: return super.performKeyEquivalent(with: event)
+    }
+    return true
+  }
+
+  override func sendEvent(_ event: NSEvent) {
+    // The date field ignores Enter and Esc. They must work the same in the whole prompt.
+    if event.type == .keyDown, firstResponder !== field {
+      switch Int(event.keyCode) {
+      case kVK_Return, kVK_ANSI_KeypadEnter: return submit()
+      case kVK_Escape: return orderOut(nil)
+      default: break
+      }
+    }
+    super.sendEvent(event)
   }
 
   private func submit() {
     let text = field.string.trimmingCharacters(in: .whitespacesAndNewlines)
-    guard !text.isEmpty, choices.indices.contains(selected) else { return }
-    let choice = choices[selected]
+    guard !text.isEmpty else { return }
+    // The folder chip is selected, but no folder is picked yet.
+    guard let destination = current else { return pickFolder() }
     orderOut(nil)
     field.string = ""
     field.undoManager?.removeAllActions()
-    onSubmit?(choice, text, remindBox.state == .on ? picker.dateValue : nil)
+    onSubmit?(destination, text, remindBox.state == .on ? picker.dateValue : nil)
   }
 
   func textView(_ textView: NSTextView, doCommandBy selector: Selector) -> Bool {

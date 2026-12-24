@@ -36,6 +36,18 @@ public struct Vault: Equatable {
     return names.sorted { $0.localizedStandardCompare($1) == .orderedAscending }
   }
 
+  /// The path in the vault, with a final `/` for a folder. `nil` outside the vault, for the
+  /// vault itself, and for a file that is not a note.
+  public func relativePath(of url: URL) -> String? {
+    let root = path.resolvingSymlinksInPath().path + "/"
+    let full = url.resolvingSymlinksInPath().path
+    guard full.hasPrefix(root) else { return nil }
+    let isFolder =
+      (try? url.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory == true
+    guard isFolder || url.pathExtension.lowercased() == "md" else { return nil }
+    return String(full.dropFirst(root.count)) + (isFolder ? "/" : "")
+  }
+
   public static var registryURL: URL {
     URL(fileURLWithPath: NSHomeDirectory())
       .appendingPathComponent("Library/Application Support/obsidian/obsidian.json")

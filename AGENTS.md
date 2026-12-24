@@ -58,11 +58,12 @@ The Carbon hotkey API needs none, and that is why the app uses it.
 
 The app never writes to the vault. It only builds `obsidian://quickadd` URIs.
 It reads two files, and only to list choices: Obsidian's `obsidian.json` and the vault's
-QuickAdd `data.json`.
+QuickAdd `data.json`. It lists folder names, never notes, and only when the folder menu opens.
+Favorite notes and folders go through one shared QuickAdd choice (`Choices.shared`).
 
 ### Minimal state
 
-The only stored state is the last used choice, in `UserDefaults`. Read the config file and the
+The only stored state is the last used destination, in `UserDefaults`. Read the config file and the
 choice list each time the panel opens, so edits apply without a restart.
 
 ## Compatibility
@@ -77,6 +78,7 @@ Tests must cover:
 
 * URI encoding of reserved characters, non-ASCII text, and newlines
 * choice discovery, including nested `Multi` choices
+* destinations: the shared choice, favorites, and the note name for a folder
 * vault resolution by name and by open state
 * TOML parsing, config defaults, the `choices` filter, and every rejected input
 

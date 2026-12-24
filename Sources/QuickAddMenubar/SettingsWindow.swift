@@ -30,6 +30,13 @@ final class SettingsWindow: NSWindowController, NSWindowDelegate {
   private var recorder: Any?
   /// The `choices` setting of the selected vault. A new vault starts without one.
   private var savedChoices: [String]?
+  private var choiceBoxes: [NSButton] = []
+  private var favoriteBoxes: [NSButton] = []
+  private let addButton = NSButton()
+  private let favoritesHint = NSTextField(
+    wrappingLabelWithString:
+      "To add notes and folders, create a QuickAdd Capture choice with the target {{VALUE:target}}."
+  )
 
   private static let openVaultTitle = "Vault open in Obsidian"
 
@@ -55,12 +62,21 @@ final class SettingsWindow: NSWindowController, NSWindowDelegate {
     choicesScroll.drawsBackground = false
     choicesScroll.hasVerticalScroller = true
     choicesScroll.autohidesScrollers = true
+    addButton.title = "Add Note or Folder…"
+    addButton.bezelStyle = .rounded
+    addButton.target = self
+    addButton.action = #selector(addFavorite)
+    favoritesHint.font = .systemFont(ofSize: 11)
+    favoritesHint.textColor = .secondaryLabelColor
+    favoritesHint.preferredMaxLayoutWidth = 260
     let save = NSButton(title: "Save", target: self, action: #selector(save))
     save.keyEquivalent = "\r"
 
     let grid = NSGridView(views: [
       [NSTextField(labelWithString: "Vault"), vaultPopUp],
       [NSTextField(labelWithString: "Choices"), choicesScroll],
+      [NSGridCell.emptyContentView, addButton],
+      [NSGridCell.emptyContentView, favoritesHint],
       [NSTextField(labelWithString: "Variable"), variableField],
       [NSTextField(labelWithString: "Reminders list"), reminderListField],
       [NSTextField(labelWithString: "Hotkey"), hotKeyButton],
@@ -92,6 +108,7 @@ final class SettingsWindow: NSWindowController, NSWindowDelegate {
     keyCode = config.keyCode
     modifiers = config.modifiers
     savedChoices = config.choices
+    favoriteBoxes = config.favorites.map(favoriteBox)
     variableField.stringValue = config.variable
     reminderListField.stringValue = config.reminderList
     loginBox.state = SMAppService.mainApp.status == .enabled ? .on : .off
@@ -119,28 +136,63 @@ final class SettingsWindow: NSWindowController, NSWindowDelegate {
 
   @objc private func vaultChanged() {
     savedChoices = nil
+    favoriteBoxes = []
     reloadChoices()
   }
 
   private func reloadChoices() {
     for view in choicesStack.arrangedSubviews { view.removeFromSuperview() }
-    let names =
-      (try? Vault.resolve(name: selectedVault)).flatMap { try? Choices.names(in: $0.choicesData()) }
-      ?? []
+    let data = try? Vault.resolve(name: selectedVault).choicesData()
+    let shared = data.flatMap { try? Choices.shared(in: $0, variable: variableField.stringValue) }
+    // The shared choice is not a destination: it is how notes and folders are written.
+    let names = (data.flatMap { try? Choices.names(in: $0) } ?? []).filter { $0 != shared }
     if names.isEmpty {
       choicesStack.addArrangedSubview(NSTextField(labelWithString: "No QuickAdd choices found."))
     }
-    for name in names {
+    choiceBoxes = names.map { name in
       let box = NSButton(checkboxWithTitle: name, target: nil, action: nil)
       box.state = savedChoices.map { $0.contains(name) } ?? true ? .on : .off
-      choicesStack.addArrangedSubview(box)
+      return box
     }
-    // A long list scrolls, so that Save stays on the screen.
-    choicesHeight.constant = min(choicesStack.fittingSize.height, 240)
+    for box in choiceBoxes + favoriteBoxes { choicesStack.addArrangedSubview(box) }
+    addButton.isEnabled = shared != nil
+    // Hide the whole row: a hidden cell still takes its height.
+    (favoritesHint.superview as? NSGridView)?.cell(for: favoritesHint)?.row?.isHidden =
+      shared != nil
+    fitChoices()
   }
 
-  private var choiceBoxes: [NSButton] {
-    choicesStack.arrangedSubviews.compactMap { $0 as? NSButton }
+  private func favoriteBox(_ path: String) -> NSButton {
+    let box = NSButton(checkboxWithTitle: path, target: nil, action: nil)
+    box.state = .on
+    box.lineBreakMode = .byTruncatingMiddle
+    box.toolTip = path
+    return box
+  }
+
+  @objc private func addFavorite() {
+    guard let vault = try? Vault.resolve(name: selectedVault) else { return NSSound.beep() }
+    let open = NSOpenPanel()
+    open.directoryURL = vault.path
+    open.canChooseDirectories = true
+    open.allowsMultipleSelection = true
+    open.prompt = "Add"
+    guard open.runModal() == .OK else { return }
+    let known = favoriteBoxes.map(\.title)
+    let paths = open.urls.compactMap(vault.relativePath(of:))
+    // A file outside the vault cannot be a destination.
+    if paths.count < open.urls.count { NSSound.beep() }
+    for path in paths where !known.contains(path) {
+      let box = favoriteBox(path)
+      favoriteBoxes.append(box)
+      choicesStack.addArrangedSubview(box)
+    }
+    fitChoices()
+  }
+
+  private func fitChoices() {
+    // A long list scrolls, so that Save stays on the screen.
+    choicesHeight.constant = min(choicesStack.fittingSize.height, 240)
   }
 
   @objc private func save() {
@@ -154,6 +206,7 @@ final class SettingsWindow: NSWindowController, NSWindowDelegate {
     config.choices = Choices.setting(
       saved: savedChoices, available: choiceBoxes.map(\.title),
       checked: choiceBoxes.filter { $0.state == .on }.map(\.title))
+    config.favorites = favoriteBoxes.filter { $0.state == .on }.map(\.title)
     config.keyCode = keyCode
     config.modifiers = modifiers
     do {

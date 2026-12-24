@@ -21,6 +21,21 @@ public struct Vault: Equatable {
     return try Data(contentsOf: choicesURL)
   }
 
+  /// Every folder, as a path in the vault that ends with `/`. Hidden folders stay out.
+  public func folders() -> [String] {
+    let found = FileManager.default.enumerator(
+      at: path, includingPropertiesForKeys: [.isDirectoryKey],
+      options: [.skipsHiddenFiles, .skipsPackageDescendants, .producesRelativePathURLs])
+    let names = (found?.allObjects as? [URL] ?? []).compactMap { url -> String? in
+      guard (try? url.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory == true else {
+        return nil
+      }
+      let name = url.relativePath
+      return name.hasSuffix("/") ? name : name + "/"
+    }
+    return names.sorted { $0.localizedStandardCompare($1) == .orderedAscending }
+  }
+
   public static var registryURL: URL {
     URL(fileURLWithPath: NSHomeDirectory())
       .appendingPathComponent("Library/Application Support/obsidian/obsidian.json")

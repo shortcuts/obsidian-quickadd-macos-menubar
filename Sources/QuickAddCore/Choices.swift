@@ -9,6 +9,25 @@ public enum Choices {
     let name: String
     let type: String
     let choices: [Choice]?
+    let captureTo: String?
+  }
+
+  /// The URI variable that carries the note path to the shared choice.
+  public static let targetVariable = "target"
+
+  /// Finds the shared choice: a Capture whose target is exactly `{{VALUE:target}}`, so it
+  /// writes to any note the app names.
+  public static func shared(in data: Data, variable: String) throws -> String? {
+    guard variable != targetVariable else { return nil }
+    func find(_ choices: [Choice]) -> String? {
+      for choice in choices {
+        if choice.type == "Multi", let name = find(choice.choices ?? []) { return name }
+        let target = choice.captureTo?.filter { !$0.isWhitespace }.lowercased()
+        if choice.type == "Capture", target == "{{value:\(targetVariable)}}" { return choice.name }
+      }
+      return nil
+    }
+    return find(try JSONDecoder().decode(Root.self, from: data).choices)
   }
 
   /// Lists the names QuickAdd accepts in `choice=`. A `Multi` choice is a folder, so its
@@ -50,6 +69,7 @@ public enum Choices {
   /// `{{VDATE}}`, `{{FIELD}}` or a `{{VALUE:<other>}}`. QuickAdd prompts for those inside
   /// Obsidian, which defeats the app. Text in files that a choice links to is not scanned.
   public static func problems(in data: Data, variable: String) throws -> [Problem] {
+    let shared = try shared(in: data, variable: variable)
     let root = try JSONSerialization.jsonObject(with: data) as? [String: Any]
     var found: [Problem] = []
 
@@ -70,9 +90,11 @@ public enum Choices {
           visit(choice["choices"] as? [Any] ?? [])
           continue
         }
+        let isShared = shared != nil && choice["name"] as? String == shared
+        let filled = isShared ? [variable, targetVariable] : [variable]
         var bad: [String] = []
         for text in strings(in: choice.filter { $0.key != "choices" }) {
-          for token in placeholders(in: text, variable: variable) where !bad.contains(token) {
+          for token in placeholders(in: text, filled: filled) where !bad.contains(token) {
             bad.append(token)
           }
         }
@@ -89,7 +111,7 @@ public enum Choices {
     return found
   }
 
-  private static func placeholders(in text: String, variable: String) -> [String] {
+  private static func placeholders(in text: String, filled: [String]) -> [String] {
     let pattern = #"\{\{\s*(VALUE|NAME|MVALUE|VDATE|FIELD)\s*(?::([^}|]*))?[^}]*\}\}"#
     let regex = try! NSRegularExpression(pattern: pattern, options: .caseInsensitive)
     let whole = NSRange(text.startIndex..., in: text)
@@ -99,7 +121,7 @@ public enum Choices {
         text[$0].trimmingCharacters(in: .whitespaces)
       }
       switch (kind, argument) {
-      case ("VALUE", let name?) where name == variable: return nil
+      case ("VALUE", let name?) where filled.contains(name): return nil
       case ("VALUE", nil), ("NAME", _), ("MVALUE", _?): return nil
       default: return (text as NSString).substring(with: match.range)
       }

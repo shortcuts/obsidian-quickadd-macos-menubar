@@ -9,6 +9,8 @@ public struct Config: Equatable {
   public var variable: String
   /// The choices to show, in this order. `nil` shows every QuickAdd choice.
   public var choices: [String]?
+  /// Notes and folders to show after the choices, as paths in the vault. A folder ends with `/`.
+  public var favorites: [String] = []
   /// The Reminders list that receives reminders. The app creates it when it is missing.
   public var reminderList: String
   /// A virtual key code. Carbon has no name table, so the file stores the number.
@@ -56,6 +58,8 @@ public struct Config: Equatable {
         config.reminderList = name
       case ("choices", .strings(let names)):
         config.choices = names
+      case ("favorites", .strings(let paths)):
+        config.favorites = paths
       case ("key_code", .int(let code)):
         guard (0...127).contains(code) else {
           throw invalid("`key_code` must be between 0 and 127")
@@ -65,7 +69,7 @@ public struct Config: Equatable {
         config.modifiers = try mask(names)
       case ("vault", _), ("variable", _), ("reminder_list", _):
         throw invalid("`\(key)` must be a string")
-      case ("choices", _), ("modifiers", _):
+      case ("choices", _), ("favorites", _), ("modifiers", _):
         throw invalid("`\(key)` must be a list of strings")
       case ("key_code", _):
         throw invalid("`key_code` must be a number")
@@ -88,6 +92,9 @@ public struct Config: Equatable {
     var lines: [String] = []
     if let vault { lines.append("vault = \(quoted(vault))") }
     if let choices { lines.append("choices = [\(choices.map(quoted).joined(separator: ", "))]") }
+    if !favorites.isEmpty {
+      lines.append("favorites = [\(favorites.map(quoted).joined(separator: ", "))]")
+    }
     lines.append("variable = \(quoted(variable))")
     lines.append("reminder_list = \(quoted(reminderList))")
     lines.append("key_code = \(keyCode)")

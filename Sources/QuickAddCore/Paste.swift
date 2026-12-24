@@ -7,6 +7,6 @@ public func pastePaths(_ urls: [URL]) -> String {
 }
 
 /// True when the flags are Cmd alone, ignoring Caps Lock, Fn and the numeric-pad bit.
-public func isPasteModifier(_ flags: NSEvent.ModifierFlags) -> Bool {
+public func isCommandOnly(_ flags: NSEvent.ModifierFlags) -> Bool {
   flags.intersection([.command, .shift, .option, .control]) == .command
 }

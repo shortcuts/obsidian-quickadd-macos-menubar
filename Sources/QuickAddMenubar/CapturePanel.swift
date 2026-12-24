@@ -286,7 +286,7 @@ final class CapturePanel: NSPanel, NSTextViewDelegate, NSPopoverDelegate {
 /// Handles Cmd+V itself, to paste files as paths and to work while Caps Lock is on.
 private final class CaptureTextView: NSTextView {
   override func performKeyEquivalent(with event: NSEvent) -> Bool {
-    guard isPasteModifier(event.modifierFlags),
+    guard isCommandOnly(event.modifierFlags),
       event.charactersIgnoringModifiers == "v", window?.firstResponder === self
     else { return super.performKeyEquivalent(with: event) }
     let urls =

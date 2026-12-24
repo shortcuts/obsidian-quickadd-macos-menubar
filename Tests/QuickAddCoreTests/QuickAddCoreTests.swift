@@ -25,6 +25,12 @@ import Testing
     #expect(url.absoluteString.contains("value-text=a%0Ab&"))
   }
 
+  @Test func encodesTheTargetNote() {
+    let url = quickAddURL(
+      vault: "v", choice: "c", variable: "value", value: "a", target: "10 R&D/Café.md")
+    #expect(url.absoluteString.hasSuffix("&value-target=10%20R%26D%2FCaf%C3%A9.md"))
+  }
+
   @Test func sendsAVariableNamedValueOnce() {
     let url = quickAddURL(vault: "v", choice: "c", variable: "value", value: "a")
     #expect(url.absoluteString == "obsidian://quickadd?vault=v&choice=c&value-value=a")
@@ -59,18 +65,18 @@ import Testing
   }
 
   @Test func commandAloneIsPaste() {
-    #expect(isPasteModifier([.command]))
+    #expect(isCommandOnly([.command]))
   }
 
   @Test func capsLockDoesNotBlockPaste() {
-    #expect(isPasteModifier([.command, .capsLock]))
+    #expect(isCommandOnly([.command, .capsLock]))
   }
 
   @Test func otherModifiersBlockPaste() {
-    #expect(!isPasteModifier([.command, .shift]))
-    #expect(!isPasteModifier([.command, .option]))
-    #expect(!isPasteModifier([.control]))
-    #expect(!isPasteModifier([]))
+    #expect(!isCommandOnly([.command, .shift]))
+    #expect(!isCommandOnly([.command, .option]))
+    #expect(!isCommandOnly([.control]))
+    #expect(!isCommandOnly([]))
   }
 }
 
@@ -244,6 +250,80 @@ import Testing
   }
 }
 
+@Suite struct DestinationTests {
+  private let data = Data(
+    #"""
+    {"choices":[
+      {"name":"TODO","type":"Capture","captureTo":"TODO.md"},
+      {"name":"More","type":"Multi","choices":[
+        {"name":"Anywhere","type":"Capture","captureTo":"{{VALUE:target}}",
+         "format":{"enabled":true,"format":"{{VALUE}}"}}
+      ]}
+    ]}
+    """#.utf8)
+
+  @Test func listsChoicesThenFavoritesAndHidesTheSharedChoice() throws {
+    var config = Config.default
+    config.favorites = ["Inbox/Ideas.md", "10 Projects/"]
+    let found = try Destinations(data: data, vault: "v", config: config)
+    #expect(found.favorites.map(\.title) == ["TODO", "Ideas", "10 Projects"])
+    #expect(found.favorites.map(\.choice) == ["TODO", "Anywhere", "Anywhere"])
+    #expect(found.sharedChoice == "Anywhere")
+  }
+
+  @Test func favoritesNeedTheSharedChoice() throws {
+    var config = Config.default
+    config.favorites = ["Ideas.md"]
+    let plain = Data(#"{"choices":[{"name":"TODO","type":"Capture"}]}"#.utf8)
+    let found = try Destinations(data: plain, vault: "v", config: config)
+    #expect(found.favorites == [Destination(choice: "TODO")])
+    #expect(found.sharedChoice == nil)
+  }
+
+  @Test func reportsAnEmptyList() {
+    var config = Config.default
+    config.choices = ["Gone"]
+    let plain = Data(#"{"choices":[{"name":"TODO","type":"Capture"}]}"#.utf8)
+    #expect(throws: QuickAddError.noMatchingChoices(vault: "v", available: ["TODO"])) {
+      try Destinations(data: plain, vault: "v", config: config)
+    }
+    #expect(throws: QuickAddError.noChoices("v")) {
+      try Destinations(data: Data(#"{"choices":[]}"#.utf8), vault: "v", config: .default)
+    }
+  }
+
+  @Test func sharedChoiceIsNotAProblem() throws {
+    #expect(try Choices.problems(in: data, variable: "text").isEmpty)
+  }
+
+  @Test(arguments: [
+    ("Call Sam\nabout: x", "P/Call Sam.md"),
+    ("a/b: [[c]] #d", "P/a b c d.md"),
+    ("..hidden", "P/hidden.md"),
+    ("???", "P/Untitled.md"),
+    (String(repeating: "a", count: 70), "P/" + String(repeating: "a", count: 60) + ".md"),
+  ])
+  func namesANoteInAFolder(_ text: String, _ target: String) {
+    #expect(Destination(choice: "c", path: "P/").target(for: text) == target)
+  }
+
+  @Test func keepsANotePath() {
+    #expect(Destination(choice: "c", path: "P/Ideas.md").target(for: "x") == "P/Ideas.md")
+    #expect(Destination(choice: "c").target(for: "x") == nil)
+  }
+
+  @Test func listsFoldersWithoutHiddenOnes() throws {
+    let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    defer { try? FileManager.default.removeItem(at: root) }
+    for name in [".obsidian/plugins", "10 Work", "2 Café/Sub"] {
+      try FileManager.default.createDirectory(
+        at: root.appendingPathComponent(name), withIntermediateDirectories: true)
+    }
+    try Data().write(to: root.appendingPathComponent("note.md"))
+    #expect(Vault(path: root).folders() == ["2 Café/", "2 Café/Sub/", "10 Work/"])
+  }
+}
+
 @Suite struct SavedChoicesTests {
   @Test(
     arguments: [
@@ -338,7 +418,8 @@ import Testing
   @Test(arguments: [
     #"modifiers = ["hyper"]"#, "modifiers = []", #"variable = """#, "key_code = -1",
     #"key_code = "41""#, #"vault = 3"#, #"choices = "TODO""#, #"typo = "x""#,
-    #"reminder_list = """#, "reminder_list = 3", "key_code = 128", "key_code = 70000",
+    #"reminder_list = """#, "reminder_list = 3", "key_code = 128", #"favorites = "a.md""#,
+    "key_code = 70000",
   ])
   func rejectsInvalidSettings(_ text: String) {
     #expect(throws: QuickAddError.self) { try Config.parse(text) }
@@ -353,7 +434,8 @@ import Testing
   @Test(arguments: [
     Config.default,
     Config(
-      vault: "My \"Vault\" \\ #1", variable: "x", choices: ["B", "A#"], reminderList: "L \"1\"",
+      vault: "My \"Vault\" \\ #1", variable: "x", choices: ["B", "A#"],
+      favorites: ["Ideas.md", "10 Projects/"], reminderList: "L \"1\"",
       keyCode: 0,
       modifiers: UInt32(controlKey | optionKey | cmdKey | shiftKey)),
     Config(

@@ -109,7 +109,7 @@ final class SettingsWindow: NSWindowController, NSWindowDelegate {
   private func reloadChoices() {
     for view in choicesStack.arrangedSubviews { view.removeFromSuperview() }
     let names =
-      (try? Vault.resolve(name: selectedVault)).flatMap { try? Choices.names(at: $0.choicesURL) }
+      (try? Vault.resolve(name: selectedVault)).flatMap { try? Choices.names(in: $0.choicesData()) }
       ?? []
     if names.isEmpty {
       choicesStack.addArrangedSubview(NSTextField(labelWithString: "No QuickAdd choices found."))

@@ -91,12 +91,4 @@ public enum Choices {
       }
     }
   }
-
-  public static func problems(at url: URL, variable: String) throws -> [Problem] {
-    try problems(in: Data(contentsOf: url), variable: variable)
-  }
-
-  public static func names(at url: URL) throws -> [String] {
-    try names(in: Data(contentsOf: url))
-  }
 }

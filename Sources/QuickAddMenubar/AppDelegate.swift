@@ -74,7 +74,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
   /// panel reports them.
   private func currentProblems() -> [Choices.Problem] {
     guard let vault = try? Vault.resolve(name: config.vault),
-      let data = try? Data(contentsOf: vault.choicesURL),
+      let data = try? vault.choicesData(),
       let names = try? Choices.names(in: data),
       let found = try? Choices.problems(in: data, variable: config.variable)
     else { return [] }
@@ -109,7 +109,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
   @objc private func capture() {
     do {
       let vault = try Vault.resolve(name: config.vault)
-      let names = try Choices.names(at: vault.choicesURL)
+      let names = try Choices.names(in: vault.choicesData())
       guard !names.isEmpty else { throw QuickAddError.noChoices(vault.name) }
       let shown = Choices.select(from: names, wanted: config.choices)
       guard !shown.isEmpty else {

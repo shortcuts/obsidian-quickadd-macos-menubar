@@ -14,6 +14,13 @@ public struct Vault: Equatable {
     path.appendingPathComponent(".obsidian/plugins/quickadd/data.json")
   }
 
+  public func choicesData() throws -> Data {
+    guard FileManager.default.fileExists(atPath: choicesURL.path) else {
+      throw QuickAddError.noChoices(name)
+    }
+    return try Data(contentsOf: choicesURL)
+  }
+
   public static var registryURL: URL {
     URL(fileURLWithPath: NSHomeDirectory())
       .appendingPathComponent("Library/Application Support/obsidian/obsidian.json")

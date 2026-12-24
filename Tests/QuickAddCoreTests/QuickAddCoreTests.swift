@@ -219,6 +219,11 @@ import Testing
     }
   }
 
+  @Test func missingPluginDataNamesTheVault() {
+    let vault = Vault(path: URL(fileURLWithPath: "/nonexistent/notes"))
+    #expect(throws: QuickAddError.noChoices("notes")) { try vault.choicesData() }
+  }
+
   @Test func locatesTheQuickAddData() throws {
     let vault = try Vault.resolve(name: "notes", registry: registry)
     #expect(vault.choicesURL.path == "/Users/me/notes/.obsidian/plugins/quickadd/data.json")

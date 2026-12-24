@@ -140,6 +140,8 @@ final class CapturePanel: NSPanel, NSTextViewDelegate, NSPopoverDelegate {
     let hour = Calendar.current.dateInterval(of: .hour, for: Date())?.end
     picker.dateValue = hour ?? Date().addingTimeInterval(3600)
     calendar.dateValue = picker.dateValue
+    picker.minDate = Date()
+    calendar.minDate = picker.minDate
 
     // Open on the screen that holds the pointer: that is where the user is looking.
     let mouse = NSEvent.mouseLocation

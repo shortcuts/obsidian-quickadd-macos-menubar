@@ -57,8 +57,10 @@ public struct Config: Equatable {
       case ("choices", .strings(let names)):
         config.choices = names
       case ("key_code", .int(let code)):
-        guard let code = UInt32(exactly: code) else { throw invalid("`key_code` is negative") }
-        config.keyCode = code
+        guard (0...127).contains(code) else {
+          throw invalid("`key_code` must be between 0 and 127")
+        }
+        config.keyCode = UInt32(code)
       case ("modifiers", .strings(let names)):
         config.modifiers = try mask(names)
       case ("vault", _), ("variable", _), ("reminder_list", _):

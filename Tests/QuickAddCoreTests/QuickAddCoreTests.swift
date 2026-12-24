@@ -280,7 +280,7 @@ import Testing
   @Test(arguments: [
     #"modifiers = ["hyper"]"#, "modifiers = []", #"variable = """#, "key_code = -1",
     #"key_code = "41""#, #"vault = 3"#, #"choices = "TODO""#, #"typo = "x""#,
-    #"reminder_list = """#, "reminder_list = 3",
+    #"reminder_list = """#, "reminder_list = 3", "key_code = 128", "key_code = 70000",
   ])
   func rejectsInvalidSettings(_ text: String) {
     #expect(throws: QuickAddError.self) { try Config.parse(text) }

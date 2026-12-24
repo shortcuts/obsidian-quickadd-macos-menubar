@@ -68,7 +68,7 @@ dt,h3{font-size:18px;font-weight:700}
 dd,.rows p{color:var(--soft);max-width:35em}
 ol.rows{list-style:none;padding:0}
 .block{position:relative;margin-top:12px}
-pre{background:var(--chip);border-radius:8px;padding:16px 88px 16px 18px;font-size:14.5px;line-height:1.6;overflow-x:auto}
+pre{background:var(--chip);border-radius:8px;padding:16px 88px 16px 18px;font-size:14.5px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
 .copy{position:absolute;right:8px;top:9px;min-height:36px;padding:0 12px;border:0;border-radius:6px;background:var(--ground);color:var(--ink);font:600 14px Literata,serif;cursor:pointer}
 footer{margin-top:112px;border-top:1px solid var(--line);padding:24px 0 44px;color:var(--soft);font-size:16px}
 footer p+p{margin-top:10px}
@@ -104,7 +104,7 @@ dialog{top:12%}footer{margin-top:88px}
 <div class="hero">
 <div>
 <h1>QuickAdd, from your Mac menu bar.</h1>
-<p class="lead"><a href="https://github.com/chhoumann/quickadd">QuickAdd</a> is the Obsidian plugin that does the real work. This small app puts a prompt on top of it: press a hotkey in any Mac app, type, press Enter.</p>
+<p class="lead"><a href="https://github.com/chhoumann/quickadd">QuickAdd</a> is an Obsidian plugin that captures text into your notes. This small app puts a prompt on top of it: press a hotkey in any Mac app, type, press Enter.</p>
 <p class="try"><button class="btn" type="button" id="open" hidden>Try the prompt here</button><a class="gh" href="https://github.com/shortcuts/obsidian-quickadd-macos-menubar"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 .3a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2c-3.3.7-4-1.6-4-1.6-.6-1.400-1.400-1.800-1.400-1.800-1-.7.1-.7.1-.7 1.200 0 1.900 1.200 1.900 1.200 1 1.800 2.800 1.300 3.500 1 0-.8.4-1.300.7-1.600-2.700-.3-5.500-1.300-5.500-6 0-1.200.5-2.300 1.300-3.100-.2-.4-.6-1.600 0-3.200 0 0 1-.3 3.400 1.200a11.500 11.500 0 0 1 6 0c2.300-1.500 3.300-1.200 3.300-1.200.6 1.600.2 2.800 0 3.200.9.8 1.300 1.900 1.300 3.200 0 4.600-2.800 5.600-5.500 5.900.5.4.9 1 .9 2.200v3.300c0 .3.1.7.8.6A12 12 0 0 0 12 .3"/></svg>View on GitHub</a></p>
 <p class="fine" id="hint" hidden>Or press <kbd>⌘ ⇧ ;</kbd> anywhere on this page.</p>
 <p class="fine">Free and open source. macOS 13 or later. You need QuickAdd in your vault.</p>
@@ -117,7 +117,7 @@ dialog{top:12%}footer{margin-top:88px}
 </div>
 
 <section aria-labelledby="credit">
-<h2 id="credit">The credit goes to QuickAdd</h2>
+<h2 id="credit">Built on QuickAdd</h2>
 <div class="rows">
 <div><h3>What QuickAdd does</h3><p>It holds your choices, fills in the formats and writes the notes. <a href="https://bagerbach.com">Christian B. B. Houmann</a> makes it, with its contributors. Read <a href="https://quickadd.obsidian.guide/docs/">its documentation</a>, or <a href="https://www.buymeacoffee.com/chhoumann">support it</a>.</p></div>
 <div><h3>What this app adds</h3><p>A menu bar icon, a hotkey and a prompt. It sends your text to QuickAdd, so you do not have to switch to Obsidian first.</p></div>
@@ -131,7 +131,7 @@ dialog{top:12%}footer{margin-top:88px}
 <div><dt>Leaves you where you are</dt><dd>The prompt floats over the current app. Obsidian works in the background.</dd></div>
 <div><dt>Keeps text you did not send</dt><dd>Close the prompt by accident, open it again, and your draft is still there.</dd></div>
 <div><dt>Writes to any note or folder</dt><dd>Add your favorite notes, or pick a folder and make a new note in it.</dd></div>
-<div><dt>Reminds you later</dt><dd>Turn on “Remind me” and pick a time. The reminder goes to Apple Reminders, so it can reach your phone.</dd></div>
+<div><dt>Reminds you later</dt><dd>Turn on “Remind me” and pick a time. The reminder goes to Apple Reminders, so it reaches your phone if that list is in iCloud.</dd></div>
 </dl>
 </section>
 
@@ -162,7 +162,7 @@ dialog{top:12%}footer{margin-top:88px}
 <div class="rows">
 <div><h3>Do I need the QuickAdd plugin?</h3><p>Yes. The app does nothing without it. In Obsidian, open the community plugins, then install and enable QuickAdd.</p></div>
 <div><h3>Does Obsidian have to be open?</h3><p>No. macOS starts it in the background if it is closed.</p></div>
-<div><h3>What can the app read?</h3><p>The list of your vaults and the QuickAdd settings. When you open the folder list, it reads folder names too. It never opens your notes and makes no network request.</p></div>
+<div><h3>What can the app read?</h3><p>The list of your vaults, the QuickAdd settings and its own settings. When you open the folder list, it reads folder names too. It never opens your notes and makes no network request.</p></div>
 <div><h3>Which permissions does it need?</h3><p>None to capture. If you use a reminder, macOS asks for access to Reminders.</p></div>
 </div>
 </section>

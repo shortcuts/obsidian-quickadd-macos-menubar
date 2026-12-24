@@ -6,7 +6,7 @@
 	Run your Obsidian QuickAdd choices from anywhere on your Mac, without opening Obsidian.
 </p>
 
-This app is a small menu bar prompt on top of [QuickAdd](https://github.com/chhoumann/quickadd), the Obsidian plugin by Christian B. B. Houmann. QuickAdd does the work and gets the credit. You need it in your vault.
+This app is a small menu bar prompt on top of [QuickAdd](https://github.com/chhoumann/quickadd), the Obsidian plugin by Christian B. B. Houmann. QuickAdd does the capture. You need it in your vault.
 
 Press a global hotkey. A small prompt floats over whatever you are doing. Pick a QuickAdd choice, type your text, and press Enter. The text lands in your vault, and the window you were using keeps focus.
 

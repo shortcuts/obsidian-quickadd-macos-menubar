@@ -107,6 +107,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
   }
 
   @objc private func capture() {
+    // The hotkey also closes the prompt. The draft stays for the next time.
+    if panel.isVisible { return panel.orderOut(nil) }
     do {
       let vault = try Vault.resolve(name: config.vault)
       let names = try Choices.names(in: vault.choicesData())
@@ -135,7 +137,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     let options = NSWorkspace.OpenConfiguration()
     options.activates = false
     NSWorkspace.shared.open(url, configuration: options) { _, error in
-      if let error { DispatchQueue.main.async { self.alert(error) } }
+      guard let error else { return }
+      DispatchQueue.main.async {
+        self.panel.restore(text)
+        self.alert(error)
+      }
     }
     // The capture is already on its way, so a reminder failure only warns.
     if let remind {

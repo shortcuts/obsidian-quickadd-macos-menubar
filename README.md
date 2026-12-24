@@ -111,10 +111,10 @@ If another app already owns your hotkey, the app tells you at launch. Choose ano
 |`Shift+Tab`, `↑`| Selects the previous choice. |
 |`Enter`| Runs the choice with your text. |
 |`Shift+Enter`| Starts a new line. The field grows to a fifth of the screen height, then scrolls. |
-|`Esc`| Closes the prompt. |
+|`Esc`, or the hotkey| Closes the prompt. |
 |`Cmd+V`| Pastes text as plain text, or the path of each file copied in Finder. |
 
-Clicking outside the prompt also closes it. **Remind me** needs the mouse.
+Clicking outside the prompt also closes it. Text you did not send is still there the next time you open the prompt. **Remind me** needs the mouse.
 
 <!-- SECTION: MENU -->
 ## 🧰 Menu bar

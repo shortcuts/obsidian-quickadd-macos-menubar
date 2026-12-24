@@ -129,20 +129,27 @@ final class CapturePanel: NSPanel, NSTextViewDelegate, NSPopoverDelegate {
   }
 
   func show(choices: [String], problems: [String: String], last: String?) {
+    // An unsent draft keeps its text, its choice and its reminder.
+    let isDraft = !field.string.isEmpty
+    let wanted = isDraft && self.choices.indices.contains(selected) ? self.choices[selected] : last
     self.choices = choices
     self.problems = problems
-    selected = last.flatMap { choices.firstIndex(of: $0) } ?? 0
-    field.string = ""
-    remindBox.state = .off
+    selected = wanted.flatMap { choices.firstIndex(of: $0) } ?? 0
     popover.close()
-    picker.isHidden = true
-    calendarButton.isHidden = true
-    // The next full hour is a sensible default and is never in the past.
-    let hour = Calendar.current.dateInterval(of: .hour, for: Date())?.end
-    picker.dateValue = hour ?? Date().addingTimeInterval(3600)
+    if !isDraft {
+      remindBox.state = .off
+      picker.isHidden = true
+      calendarButton.isHidden = true
+    }
+    let now = Date()
+    if !isDraft || picker.dateValue < now {
+      // The next full hour is a sensible default and is never in the past.
+      let hour = Calendar.current.dateInterval(of: .hour, for: now)?.end
+      picker.dateValue = hour ?? now.addingTimeInterval(3600)
+    }
     calendar.dateValue = picker.dateValue
-    picker.minDate = Date()
-    calendar.minDate = picker.minDate
+    picker.minDate = now
+    calendar.minDate = now
 
     // Open on the screen that holds the pointer: that is where the user is looking.
     let mouse = NSEvent.mouseLocation
@@ -155,6 +162,11 @@ final class CapturePanel: NSPanel, NSTextViewDelegate, NSPopoverDelegate {
     }
     makeKeyAndOrderFront(nil)
     makeFirstResponder(field)
+  }
+
+  /// Puts back text that could not be sent, unless the user already typed something new.
+  func restore(_ text: String) {
+    if field.string.isEmpty { field.string = text }
   }
 
   private func refreshChips() {
@@ -232,6 +244,8 @@ final class CapturePanel: NSPanel, NSTextViewDelegate, NSPopoverDelegate {
     guard !text.isEmpty, choices.indices.contains(selected) else { return }
     let choice = choices[selected]
     orderOut(nil)
+    field.string = ""
+    field.undoManager?.removeAllActions()
     onSubmit?(choice, text, remindBox.state == .on ? picker.dateValue : nil)
   }
 

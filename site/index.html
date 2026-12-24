@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Obsidian quick capture for Mac: QuickAdd in the menu bar</title>
-<meta name="description" content="Capture a thought into Obsidian from any Mac app. Press a hotkey, type, press Enter. A free menu bar app that runs your QuickAdd choices in the background.">
+<title>QuickAdd for Obsidian, in your Mac menu bar</title>
+<meta name="description" content="A small, free menu bar app on top of the QuickAdd plugin for Obsidian. Press a hotkey in any Mac app, type, press Enter, and QuickAdd writes the note.">
 <link rel="canonical" href="https://quickadd.shrtcts.fr/">
 <meta name="theme-color" content="#f6f5fb" media="(prefers-color-scheme:light)">
 <meta name="theme-color" content="#17151f" media="(prefers-color-scheme:dark)">
@@ -12,8 +12,8 @@
 <link rel="preload" href="literata.woff2" as="font" type="font/woff2" crossorigin>
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="QuickAdd Menubar">
-<meta property="og:title" content="Obsidian quick capture for Mac: QuickAdd in the menu bar">
-<meta property="og:description" content="Press a hotkey, type, press Enter. The text lands in your Obsidian vault and you stay where you were.">
+<meta property="og:title" content="QuickAdd for Obsidian, in your Mac menu bar">
+<meta property="og:description" content="A small menu bar app on top of the QuickAdd plugin. Press a hotkey in any Mac app, type, press Enter.">
 <meta property="og:url" content="https://quickadd.shrtcts.fr/">
 <meta property="og:image" content="https://quickadd.shrtcts.fr/og.png">
 <meta name="twitter:card" content="summary_large_image">
@@ -45,6 +45,11 @@ h1{font-size:clamp(42px,5.7vw,72px);line-height:1.02;letter-spacing:-.035em;font
 .try{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;margin-top:32px}
 .btn{min-height:48px;padding:0 20px;border:0;border-radius:8px;background:var(--accent);color:var(--on);font:600 17px Literata,serif;cursor:pointer}
 .btn:hover{filter:brightness(1.08)}
+/* A key, like the ones that open the prompt. */
+.gh{display:inline-flex;align-items:center;gap:10px;min-height:48px;text-decoration:none;font-weight:600;padding:0 18px;border:1px solid var(--line);border-bottom-width:4px;border-radius:9px;background:var(--chip)}
+.gh svg{fill:currentColor}
+.gh:hover{border-color:var(--accent)}
+.gh:active{border-bottom-width:1px;margin-top:3px}
 .fine{margin-top:16px;font-size:16px;color:var(--soft)}
 /* The note that receives each capture. */
 .note{border-top:2px solid var(--accent);padding-top:14px;margin-top:8px}
@@ -93,15 +98,16 @@ dialog{top:12%}footer{margin-top:88px}
 <body>
 <header>
 <strong>QuickAdd Menubar</strong>
-<nav aria-label="Page and project links"><a href="#install">Install</a><a href="#keys">Keys</a><a href="https://github.com/shortcuts/obsidian-quickadd-macos-menubar">GitHub</a></nav>
+<nav aria-label="Page and project links"><a href="#install">Install</a><a href="#keys">Keys</a></nav>
 </header>
 <main>
 <div class="hero">
 <div>
-<h1>Capture to Obsidian from any Mac app.</h1>
-<p class="lead">Press a hotkey, type, press Enter. The text goes to your vault through your own QuickAdd choices, and you stay in the window you were in.</p>
-<p class="try"><button class="btn" type="button" id="open" hidden>Try the prompt here</button><span class="fine" id="hint" hidden>or press <kbd>⌘ ⇧ ;</kbd> anywhere on this page</span></p>
-<p class="fine">Free and open source. macOS 13 or later, on Apple silicon and Intel.</p>
+<h1>QuickAdd, from your Mac menu bar.</h1>
+<p class="lead"><a href="https://github.com/chhoumann/quickadd">QuickAdd</a> is the Obsidian plugin that does the real work. This small app puts a prompt on top of it: press a hotkey in any Mac app, type, press Enter.</p>
+<p class="try"><button class="btn" type="button" id="open" hidden>Try the prompt here</button><a class="gh" href="https://github.com/shortcuts/obsidian-quickadd-macos-menubar"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 .3a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2c-3.3.7-4-1.6-4-1.6-.6-1.400-1.400-1.800-1.400-1.800-1-.7.1-.7.1-.7 1.200 0 1.900 1.200 1.900 1.200 1 1.800 2.800 1.300 3.500 1 0-.8.4-1.300.7-1.600-2.700-.3-5.500-1.300-5.500-6 0-1.200.5-2.300 1.300-3.100-.2-.4-.6-1.600 0-3.200 0 0 1-.3 3.400 1.200a11.500 11.500 0 0 1 6 0c2.300-1.500 3.300-1.200 3.300-1.200.6 1.600.2 2.800 0 3.200.9.8 1.300 1.900 1.300 3.200 0 4.600-2.800 5.600-5.500 5.900.5.4.9 1 .9 2.200v3.300c0 .3.1.7.8.6A12 12 0 0 0 12 .3"/></svg>View on GitHub</a></p>
+<p class="fine" id="hint" hidden>Or press <kbd>⌘ ⇧ ;</kbd> anywhere on this page.</p>
+<p class="fine">Free and open source. macOS 13 or later. You need QuickAdd in your vault.</p>
 </div>
 <div class="note" id="note">
 <h2 id="where">TODO.md</h2>
@@ -110,8 +116,16 @@ dialog{top:12%}footer{margin-top:88px}
 </div>
 </div>
 
+<section aria-labelledby="credit">
+<h2 id="credit">The credit goes to QuickAdd</h2>
+<div class="rows">
+<div><h3>What QuickAdd does</h3><p>It holds your choices, fills in the formats and writes the notes. <a href="https://bagerbach.com">Christian B. B. Houmann</a> makes it, with its contributors. Read <a href="https://quickadd.obsidian.guide/docs/">its documentation</a>, or <a href="https://www.buymeacoffee.com/chhoumann">support it</a>.</p></div>
+<div><h3>What this app adds</h3><p>A menu bar icon, a hotkey and a prompt. It sends your text to QuickAdd, so you do not have to switch to Obsidian first.</p></div>
+</div>
+</section>
+
 <section aria-labelledby="does">
-<h2 id="does">What it does</h2>
+<h2 id="does">What the menu bar adds</h2>
 <dl class="rows">
 <div><dt>Uses the choices you already have</dt><dd>It lists the choices of the QuickAdd plugin in your vault. You keep no second list.</dd></div>
 <div><dt>Leaves you where you are</dt><dd>The prompt floats over the current app. Obsidian works in the background.</dd></div>
@@ -146,7 +160,7 @@ dialog{top:12%}footer{margin-top:88px}
 <section aria-labelledby="questions">
 <h2 id="questions">Questions</h2>
 <div class="rows">
-<div><h3>Do I need the QuickAdd plugin?</h3><p>Yes. The app is a front door to <a href="https://github.com/chhoumann/quickadd">QuickAdd</a>, a community plugin for Obsidian. QuickAdd writes the note.</p></div>
+<div><h3>Do I need the QuickAdd plugin?</h3><p>Yes. The app does nothing without it. In Obsidian, open the community plugins, then install and enable QuickAdd.</p></div>
 <div><h3>Does Obsidian have to be open?</h3><p>No. macOS starts it in the background if it is closed.</p></div>
 <div><h3>What can the app read?</h3><p>The list of your vaults and the QuickAdd settings. When you open the folder list, it reads folder names too. It never opens your notes and makes no network request.</p></div>
 <div><h3>Which permissions does it need?</h3><p>None to capture. If you use a reminder, macOS asks for access to Reminders.</p></div>
@@ -155,7 +169,7 @@ dialog{top:12%}footer{margin-top:88px}
 </main>
 <footer>
 <p>MIT licence. Made by <a href="https://shrtcts.fr/">shortcuts</a>. <a href="https://github.com/shortcuts/obsidian-quickadd-macos-menubar#readme">Every setting</a></p>
-<p>Not affiliated with Obsidian or with the authors of QuickAdd.</p>
+<p>Built on <a href="https://github.com/chhoumann/quickadd">QuickAdd</a> by Christian B. B. Houmann. This is a separate project, not affiliated with QuickAdd or Obsidian.</p>
 </footer>
 
 <dialog id="prompt" aria-label="Capture prompt, a copy of the one in the app">

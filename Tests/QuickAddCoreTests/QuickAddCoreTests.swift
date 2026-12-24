@@ -156,6 +156,26 @@ import Testing
     #expect(found["A"]?.contains("{{VALUE:note}}") == true)
   }
 
+  @Test func flagsDateAndFieldPrompts() throws {
+    let found = try problems(
+      #"""
+      {"choices":[
+        {"name":"A","type":"Capture","format":"{{VDATE:due,YYYY-MM-DD}} {{VALUE:text}}"},
+        {"name":"B","type":"Capture","format":"{{FIELD:status}} {{VALUE:text}}"}
+      ]}
+      """#)
+    #expect(Set(found.keys) == ["A", "B"])
+  }
+
+  @Test func skipsDisabledFormats() throws {
+    let found = try problems(
+      #"""
+      {"choices":[{"name":"A","type":"Template",
+        "fileNameFormat":{"enabled":false,"format":"{{VALUE:old}}"}}]}
+      """#)
+    #expect(found.isEmpty)
+  }
+
   @Test func looksInsideMultiChoicesAndKeepsFolderOut() throws {
     let found = try problems(
       #"""

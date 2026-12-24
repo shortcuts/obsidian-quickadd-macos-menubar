@@ -33,7 +33,7 @@ public enum Choices {
   }
 
   /// Flags choices whose placeholders QuickAdd cannot fill from the URI: a bare `{{VALUE}}`,
-  /// `{{NAME}}` or `{{MVALUE}}`, or a `{{VALUE:<other>}}`. QuickAdd prompts for those inside
+  /// `{{NAME}}` or `{{MVALUE}}`, a `{{VALUE:<other>}}`, a `{{VDATE}}` or a `{{FIELD}}`. QuickAdd prompts for those inside
   /// Obsidian, which defeats the app. Text in files that a choice links to is not scanned.
   public static func problems(in data: Data, variable: String) throws -> [Problem] {
     let root = try JSONSerialization.jsonObject(with: data) as? [String: Any]
@@ -43,7 +43,9 @@ public enum Choices {
       switch value {
       case let text as String: return [text]
       case let list as [Any]: return list.flatMap(strings)
-      case let object as [String: Any]: return object.values.flatMap(strings)
+      // QuickAdd ignores a group whose toggle is off.
+      case let object as [String: Any]:
+        return object["enabled"] as? Bool == false ? [] : object.values.flatMap(strings)
       default: return []
       }
     }
@@ -74,7 +76,7 @@ public enum Choices {
   }
 
   private static func placeholders(in text: String, variable: String) -> [String] {
-    let pattern = #"\{\{\s*(VALUE|NAME|MVALUE)\s*(?::([^}|]*))?[^}]*\}\}"#
+    let pattern = #"\{\{\s*(VALUE|NAME|MVALUE|VDATE|FIELD)\s*(?::([^}|]*))?[^}]*\}\}"#
     let regex = try! NSRegularExpression(pattern: pattern, options: .caseInsensitive)
     let whole = NSRange(text.startIndex..., in: text)
     return regex.matches(in: text, range: whole).compactMap { match in
@@ -84,7 +86,7 @@ public enum Choices {
       }
       switch (kind, argument) {
       case ("VALUE", let name?) where name == variable: return nil
-      case ("VALUE", _), (_, nil): return (text as NSString).substring(with: match.range)
+      case ("VALUE", _), ("VDATE", _), ("FIELD", _), (_, nil): return (text as NSString).substring(with: match.range)
       default: return nil
       }
     }

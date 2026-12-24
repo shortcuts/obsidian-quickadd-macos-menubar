@@ -23,6 +23,9 @@ final class CapturePanel: NSPanel, NSTextViewDelegate, NSPopoverDelegate {
   private var problems: [String: String] = [:]
   private var choices: [String] = []
   private var selected = 0
+  /// The panel width without its side insets.
+  private let contentWidth: CGFloat = 484
+  private let chipSpacing: CGFloat = 6
 
   init() {
     super.init(
@@ -44,8 +47,9 @@ final class CapturePanel: NSPanel, NSTextViewDelegate, NSPopoverDelegate {
     background.layer?.masksToBounds = true
     contentView = background
 
-    chips.orientation = .horizontal
-    chips.spacing = 6
+    chips.orientation = .vertical
+    chips.alignment = .leading
+    chips.spacing = chipSpacing
 
     field.isRichText = false
     field.allowsUndo = true
@@ -69,7 +73,7 @@ final class CapturePanel: NSPanel, NSTextViewDelegate, NSPopoverDelegate {
 
     warning.font = .systemFont(ofSize: 12)
     warning.textColor = .systemOrange
-    warning.preferredMaxLayoutWidth = 484
+    warning.preferredMaxLayoutWidth = contentWidth
 
     remindBox.font = .systemFont(ofSize: 12)
     remindBox.target = self
@@ -171,6 +175,8 @@ final class CapturePanel: NSPanel, NSTextViewDelegate, NSPopoverDelegate {
 
   private func refreshChips() {
     for chip in chips.arrangedSubviews { chip.removeFromSuperview() }
+    var row: NSStackView?
+    var used: CGFloat = 0
     for (index, name) in choices.enumerated() {
       let chip = NSTextField(labelWithString: " \(name) ")
       chip.font = .systemFont(ofSize: 12, weight: .medium)
@@ -183,7 +189,17 @@ final class CapturePanel: NSPanel, NSTextViewDelegate, NSPopoverDelegate {
         chip.textColor = .secondaryLabelColor
         chip.layer?.backgroundColor = NSColor.quaternaryLabelColor.cgColor
       }
-      chips.addArrangedSubview(chip)
+      let width = min(chip.fittingSize.width, contentWidth)
+      chip.lineBreakMode = .byTruncatingTail
+      chip.widthAnchor.constraint(lessThanOrEqualToConstant: contentWidth).isActive = true
+      if row == nil || used + chipSpacing + width > contentWidth {
+        row = NSStackView()
+        row?.spacing = chipSpacing
+        chips.addArrangedSubview(row!)
+        used = -chipSpacing
+      }
+      row?.addArrangedSubview(chip)
+      used += chipSpacing + width
     }
     let message = problems[choices[selected]]
     warning.stringValue = message.map { "⚠ \($0)" } ?? ""

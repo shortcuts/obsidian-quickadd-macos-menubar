@@ -3,6 +3,11 @@ import Carbon.HIToolbox
 import QuickAddCore
 import ServiceManagement
 
+/// A scroll view shows the bottom of its content first, unless the content is flipped.
+private final class FlippedStackView: NSStackView {
+  override var isFlipped: Bool { true }
+}
+
 /// Edits `config.toml` through native controls. The hotkey modifiers stay hidden: the user
 /// presses the whole shortcut and the recorder keeps both parts.
 final class SettingsWindow: NSWindowController, NSWindowDelegate {
@@ -16,7 +21,9 @@ final class SettingsWindow: NSWindowController, NSWindowDelegate {
   private let variableField = NSTextField()
   private let reminderListField = NSTextField()
   private let hotKeyButton = NSButton()
-  private let choicesStack = NSStackView()
+  private let choicesStack = FlippedStackView()
+  private let choicesScroll = NSScrollView()
+  private lazy var choicesHeight = choicesScroll.heightAnchor.constraint(equalToConstant: 0)
   private let loginBox = NSButton(checkboxWithTitle: "Launch at login", target: nil, action: nil)
   private var keyCode = Config.default.keyCode
   private var modifiers = Config.default.modifiers
@@ -43,12 +50,17 @@ final class SettingsWindow: NSWindowController, NSWindowDelegate {
     choicesStack.orientation = .vertical
     choicesStack.alignment = .leading
     choicesStack.spacing = 4
+    choicesStack.translatesAutoresizingMaskIntoConstraints = false
+    choicesScroll.documentView = choicesStack
+    choicesScroll.drawsBackground = false
+    choicesScroll.hasVerticalScroller = true
+    choicesScroll.autohidesScrollers = true
     let save = NSButton(title: "Save", target: self, action: #selector(save))
     save.keyEquivalent = "\r"
 
     let grid = NSGridView(views: [
       [NSTextField(labelWithString: "Vault"), vaultPopUp],
-      [NSTextField(labelWithString: "Choices"), choicesStack],
+      [NSTextField(labelWithString: "Choices"), choicesScroll],
       [NSTextField(labelWithString: "Variable"), variableField],
       [NSTextField(labelWithString: "Reminders list"), reminderListField],
       [NSTextField(labelWithString: "Hotkey"), hotKeyButton],
@@ -60,6 +72,10 @@ final class SettingsWindow: NSWindowController, NSWindowDelegate {
     grid.translatesAutoresizingMaskIntoConstraints = false
     variableField.widthAnchor.constraint(equalToConstant: 200).isActive = true
     reminderListField.widthAnchor.constraint(equalToConstant: 200).isActive = true
+    choicesHeight.isActive = true
+    choicesScroll.widthAnchor.constraint(equalToConstant: 260).isActive = true
+    choicesStack.widthAnchor.constraint(equalTo: choicesScroll.contentView.widthAnchor).isActive =
+      true
     let content = window.contentView!
     content.addSubview(grid)
     NSLayoutConstraint.activate([
@@ -119,6 +135,8 @@ final class SettingsWindow: NSWindowController, NSWindowDelegate {
       box.state = savedChoices.map { $0.contains(name) } ?? true ? .on : .off
       choicesStack.addArrangedSubview(box)
     }
+    // A long list scrolls, so that Save stays on the screen.
+    choicesHeight.constant = min(choicesStack.fittingSize.height, 240)
   }
 
   private var choiceBoxes: [NSButton] {
